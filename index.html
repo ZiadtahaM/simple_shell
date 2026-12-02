@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>simple_shell</title>
+<style>
+body{margin:0;background:#0d1117;color:#e6edf3;font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif;line-height:1.6}
+main{max-width:860px;margin:0 auto;padding:48px 24px}
+h1{font-size:2rem;margin:0 0 8px}
+.desc{color:#9da7b3;font-size:1.1rem;margin:0 0 8px}
+.forknote{background:#1c2129;border:1px solid #30363d;border-radius:8px;padding:10px 14px;color:#9da7b3;font-size:.9rem;margin:16px 0}
+.forknote a{color:#6ea8fe}
+article{background:#161b22;border:1px solid #30363d;border-radius:10px;padding:24px 28px;margin-top:20px}
+article h1,article h2,article h3{margin-top:1.2em}
+article a{color:#6ea8fe}
+article img{max-width:100%}
+article pre{background:#0d1117;padding:12px;border-radius:8px;overflow-x:auto}
+article code{background:#1c2129;padding:2px 6px;border-radius:4px;font-size:.9em}
+article pre code{background:none;padding:0}
+footer{margin-top:28px;font-size:.95rem}
+footer a{color:#6ea8fe;text-decoration:none;border:1px solid #30363d;border-radius:8px;padding:10px 16px;display:inline-block}
+</style></head><body><main>
+<h1>simple_shell</h1>
+<p class="desc">UNIX command line interpreter written in C implementing process forking, path se</p>
+
+<article><h1>simple_shell: UNIX Command Line Interpreter in C</h1>
+<p>A standards-compliant UNIX command language interpreter written in C, implementing interactive and non-interactive command execution, process lifecycle management, path resolution, and builtin commands.</p>
+<div class="highlight highlight-source-mermaid"><pre class="notranslate"><span class="pl-k">graph</span> <span class="pl-c1">TD</span>
+    <span class="pl-ent">Input</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Standard Input / User Command<span class="pl-pds"><span class="pl-sg">]</span></span></span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Reader</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>my_getline() Input Buffer<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Reader</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Tokenizer</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Lexer &amp; Command Tokenizer<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Tokenizer</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Parser</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Command Node &amp; Argument Builder<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Parser</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">BuiltinCheck</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">{</span></span>Is Builtin?<span class="pl-pds"><span class="pl-sg">}</span></span></span>
+    <span class="pl-ent">BuiltinCheck</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">Yes: exit, env, cd</span><span class="pl-k">|</span> <span class="pl-ent">ExecBuiltin</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span>Internal Command Dispatcher<span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">BuiltinCheck</span> <span class="pl-k">--&gt;</span><span class="pl-k">|</span><span class="pl-s">No</span><span class="pl-k">|</span> <span class="pl-ent">PathResolver</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>PATH Environment Search ('my_path')<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">PathResolver</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Fork</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>fork() Child Process<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Fork</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Exec</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>execve() Binary Execution<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span>
+    <span class="pl-ent">Exec</span> <span class="pl-k">--&gt;</span> <span class="pl-ent">Wait</span><span class="pl-s"><span class="pl-pds"><span class="pl-sg">[</span></span><span class="pl-s"><span class="pl-pds">"</span>waitpid() Parent Process Sync<span class="pl-pds">"</span></span><span class="pl-pds"><span class="pl-sg">]</span></span></span></pre></div>
+<h2>Core Subsystems</h2>
+<p><code class="notranslate">simple_shell</code> mimics the core operational behavior of POSIX shells such as <code class="notranslate">sh</code> and <code class="notranslate">dash</code>:</p>
+<h3>Subsystem Breakdown</h3>
+<ul>
+<li><strong>Input Line Reader (<code class="notranslate">my_getline.c</code>)</strong>: Custom zero-dependency line reader handling dynamic buffer allocations, newline trimming, and EOF detection without relying on GNU <code class="notranslate">getline</code>.</li>
+<li><strong>Command Tokenizer &amp; Chains (<code class="notranslate">chain.c</code>, <code class="notranslate">my_string_fun.c</code>)</strong>: String lexer splitting input streams into executable tokens while managing command separator logic (<code class="notranslate">;</code>, <code class="notranslate">&amp;&amp;</code>, <code class="notranslate">||</code>).</li>
+<li><strong>Path Resolution (<code class="notranslate">my_path.c</code>)</strong>: Searches system directories specified in the <code class="notranslate">PATH</code> environment variable, validating executable permissions using <code class="notranslate">stat(2)</code>.</li>
+<li><strong>Process Orchestration (<code class="notranslate">my_hsh.c</code>)</strong>: Manages process execution via <code class="notranslate">fork(2)</code> and <code class="notranslate">execve(2)</code>, tracking termination status codes and signal interrupts (<code class="notranslate">SIGINT</code>).</li>
+<li><strong>Builtin Dispatcher (<code class="notranslate">builtin_emlatours.c</code>, <code class="notranslate">env.c</code>)</strong>: Executes internal shell operations without process branching:
+<ul>
+<li><code class="notranslate">exit</code>: Clean termination with exit status codes.</li>
+<li><code class="notranslate">env</code>: Prints active process environment variables.</li>
+<li><code class="notranslate">cd</code>: Modifies current working directory and updates <code class="notranslate">PWD</code> / <code class="notranslate">OLDPWD</code>.</li>
+<li><code class="notranslate">alias</code>: Shell alias storage and resolution.</li>
+</ul>
+</li>
+</ul>
+<h2>Compilation &amp; Usage</h2>
+<h3>Interactive Mode</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate">gcc -Wall -Werror -Wextra -pedantic -std=gnu89 <span class="pl-k">*</span>.c -o hsh
+./hsh
+$ /bin/ls -la
+$ <span class="pl-c1">exit</span></pre></div>
+<h3>Non-Interactive Mode</h3>
+<div class="highlight highlight-source-shell"><pre class="notranslate"><span class="pl-c1">echo</span> <span class="pl-s"><span class="pl-pds">"</span>/bin/ls<span class="pl-pds">"</span></span> <span class="pl-k">|</span> ./hsh</pre></div></article>
+<footer><a href="https://github.com/ZiadtahaM/simple_shell">View on GitHub</a></footer>
+</main></body></html>
